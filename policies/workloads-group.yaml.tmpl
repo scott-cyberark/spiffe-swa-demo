@@ -1,0 +1,18 @@
+# Registers the workload host identity that SWA attested, and maps it to
+# the JWT "sub" claim (its SPIFFE ID) so authn-jwt can authenticate it.
+#
+# Load into the trust domain branch:
+#   conjur policy load -b data/swa/trust-domains/${TRUST_DOMAIN_NAME} -f workloads-group.yaml
+#
+# Docs: Integrate Secure Workload Access with Secrets Manager JWT authentication
+- !group
+  id: workloads
+
+- !host
+  id: workloads/${APP_SPIFFE_ID}
+  annotations:
+    authn-jwt/${AUTHENTICATOR_ID}/sub: ${APP_SPIFFE_ID}
+
+- !grant
+  role: !group workloads
+  member: !host workloads/${APP_SPIFFE_ID}

@@ -1,0 +1,34 @@
+# One-shot debug pod that mounts the node's SWA Agent socket and fetches a
+# JWT-SVID, so you can confirm attestation is working before wiring up a
+# real workload. Namespace/service account must match APP_NAMESPACE /
+# APP_SERVICE_ACCOUNT in .env (and the node group's registration policy).
+#
+# Docs: Get started with Secure Workload Access on Kubernetes > Step 4
+apiVersion: v1
+kind: Pod
+metadata:
+  name: svid-fetcher
+  namespace: legacy-app
+  labels:
+    app.kubernetes.io/name: svid-fetcher
+spec:
+  serviceAccountName: legacy-app-sa
+  restartPolicy: Never
+  containers:
+    - name: svid-fetcher
+      image: <your-registry>/idira-swa/swa-agent:latest # set SWA_IMAGE_REPO/swa-agent:tag
+      args:
+        - api
+        - fetch
+        - jwt
+        - --audience=conjur
+        - --socketPath=/tmp/swa-agent/public/api.sock
+        - --output=json
+      volumeMounts:
+        - name: agent-socket
+          mountPath: /tmp/swa-agent
+  volumes:
+    - name: agent-socket
+      hostPath:
+        path: /tmp/swa-agent
+        type: Directory

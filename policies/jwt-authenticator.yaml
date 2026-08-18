@@ -1,0 +1,43 @@
+# JWT authenticator webservice for Secure Workload Access.
+# Load with: conjur policy load -b conjur/authn-jwt -f jwt-authenticator.yaml
+#
+# Docs: Integrate Secure Workload Access with Secrets Manager JWT authentication
+- !policy
+  id: secureWorkloadAccess
+  body:
+  - !webservice
+    annotations:
+      description: JWT authenticator for SWA
+
+  - !variable
+    id: jwks-uri
+
+  - !variable
+    id: token-app-property
+
+  - !variable
+    id: identity-path
+
+  - !variable
+    id: issuer
+
+  - !variable
+    id: audience
+
+  - !group
+    id: apps
+
+  - !permit
+    role: !group apps
+    privilege: [ read, authenticate ]
+    resource: !webservice
+
+  - !webservice status
+
+  - !group
+    id: operators
+
+  - !permit
+    role: !group operators
+    privilege: [ read ]
+    resource: !webservice status

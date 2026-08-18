@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: legacy-app
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: legacy-app-sa
+  namespace: legacy-app

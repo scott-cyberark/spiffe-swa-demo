@@ -1,0 +1,64 @@
+# The demo "legacy app": attested by the SWA Agent on its node (identity
+# = spiffe://${TRUST_DOMAIN_NAME}/${NODE_GROUP_NAME}/ns/legacy-app/sa/legacy-app-sa
+# via the default k8s SPIFFE ID template), then fetches its own secret
+# from Secrets Manager at startup. Namespace/service account must match
+# APP_NAMESPACE/APP_SERVICE_ACCOUNT in .env — see k8s/namespace.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-app
+  namespace: legacy-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: legacy-app
+  template:
+    metadata:
+      labels:
+        app: legacy-app
+        # Must match the server group's allowed_pod_label_keys /
+        # the agent's podLabels.swa_nodegroup setting.
+        swa_nodegroup: k8s-demo-ng
+    spec:
+      serviceAccountName: legacy-app-sa
+      containers:
+        - name: legacy-app
+          image: <your-registry>/spiffe-swa-demo/legacy-app:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: TENANT_SUBDOMAIN
+              value: "<subdomain>"
+            - name: AUTHENTICATOR_ID
+              value: "secureWorkloadAccess"
+            - name: JWT_AUDIENCE
+              value: "conjur"
+            - name: SECRET_POLICY_BRANCH
+              value: "swa/secrets"
+            - name: SECRET_APP_ID
+              value: "legacy-app"
+            - name: SECRET_VARIABLE
+              value: "db-password"
+            - name: SWA_SOCKET_PATH
+              value: "/tmp/swa-agent/public/api.sock"
+          volumeMounts:
+            - name: agent-socket
+              mountPath: /tmp/swa-agent
+      volumes:
+        - name: agent-socket
+          hostPath:
+            path: /tmp/swa-agent
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: legacy-app
+  namespace: legacy-app
+spec:
+  selector:
+    app: legacy-app
+  ports:
+    - port: 8080
+      targetPort: 8080

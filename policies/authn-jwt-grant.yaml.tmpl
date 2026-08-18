@@ -1,0 +1,10 @@
+# Grants the trust-domain workloads group access to authenticate against
+# the JWT authenticator webservice.
+#
+# Load into the authenticator's own branch:
+#   conjur policy load -f authn-jwt-grant.yaml -b conjur/authn-jwt/${AUTHENTICATOR_ID}
+#
+# Docs: Integrate Secure Workload Access with Secrets Manager JWT authentication
+- !grant
+  role: !group apps
+  member: !group /data/swa/trust-domains/${TRUST_DOMAIN_NAME}/workloads
